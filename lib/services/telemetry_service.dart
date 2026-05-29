@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Representa uma amostra na fila deslizante para o cálculo da inclinação.
 class TelemetrySample {
@@ -79,6 +82,65 @@ class TelemetryService extends ChangeNotifier {
   // Frequência Cardíaca Estimada (BPM)
   double _estimatedHr = 60.0;
   double get estimatedHr => _estimatedHr;
+
+  // Calorias queimadas acumuladas (kcal)
+  double _calories = 0.0;
+  double get calories => _calories;
+
+  /// Método de inicialização assíncrona para carregar o perfil de utilizador persistido
+  Future<void> init() async {
+    await _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/user_profile.json');
+      if (await file.exists()) {
+        final content = await file.readAsString();
+        final Map<String, dynamic> data = jsonDecode(content);
+        
+        _userAge = data['age'] ?? 30;
+        _userWeight = (data['weight'] as num?)?.toDouble() ?? 87.0;
+        _userHrRest = data['hrRest'] ?? 60;
+        _userHrMax = data['hrMax'] ?? 190;
+        _userFtp = data['ftp'] ?? 200;
+        
+        final String? savedPosition = data['bikePosition'];
+        _bikePosition = BikePosition.values.firstWhere(
+          (e) => e.name == savedPosition,
+          orElse: () => BikePosition.hoods,
+        );
+
+        if (!_isTracking) {
+          _estimatedHr = _userHrRest.toDouble();
+        }
+        notifyListeners();
+        debugPrint("User profile loaded successfully from disk.");
+      }
+    } catch (e) {
+      debugPrint("Error loading biometric profile: $e");
+    }
+  }
+
+  Future<void> _saveProfile() async {
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/user_profile.json');
+      final Map<String, dynamic> data = {
+        'age': _userAge,
+        'weight': _userWeight,
+        'hrRest': _userHrRest,
+        'hrMax': _userHrMax,
+        'ftp': _userFtp,
+        'bikePosition': _bikePosition.name,
+      };
+      await file.writeAsString(jsonEncode(data));
+      debugPrint("User profile saved successfully to disk.");
+    } catch (e) {
+      debugPrint("Error saving biometric profile: $e");
+    }
+  }
 
   // Variáveis de Estado de Voo
   bool _isTracking = false;
@@ -168,6 +230,7 @@ class TelemetryService extends ChangeNotifier {
     _powerWatts = 0.0;
     _distanceKm = 0.0;
     _cumulativeDistance = 0.0;
+    _calories = 0.0;
     _duration = Duration.zero;
     _firstAltitudeSet = false;
     _lastPosition = null;
@@ -229,6 +292,8 @@ class TelemetryService extends ChangeNotifier {
     _flightTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _duration = Duration(seconds: _duration.inSeconds + 1);
       updateHeartRate();
+      // Acumular calorias: watts * segundos / 1000.0 (equivalência metabólica padrão)
+      _calories += _powerWatts / 1000.0;
       notifyListeners();
     });
   }
@@ -438,6 +503,7 @@ class TelemetryService extends ChangeNotifier {
     if (!_isTracking) {
       _estimatedHr = _userHrRest.toDouble();
     }
+    _saveProfile();
     notifyListeners();
   }
 

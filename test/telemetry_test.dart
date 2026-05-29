@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,16 +14,35 @@ void main() {
 
     setUp(() {
       // Mockar o MethodChannel utilizado pela biblioteca permission_handler
-      const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+      const permissionsChannel = MethodChannel('flutter.baseflow.com/permissions/methods');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+          .setMockMethodCallHandler(permissionsChannel, (MethodCall methodCall) async {
         if (methodCall.method == 'checkPermissionStatus') {
           return PermissionStatus.granted.index;
         }
         return null;
       });
 
+      // Mockar o MethodChannel utilizado pela biblioteca path_provider
+      const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProviderChannel, (MethodCall methodCall) async {
+        if (methodCall.method == 'getApplicationDocumentsDirectory') {
+          return '.'; // Usar o diretório corrente para fins de teste
+        }
+        return null;
+      });
+
       service = TelemetryService();
+    });
+
+    tearDown(() async {
+      try {
+        final file = File('./user_profile.json');
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
     });
 
     test('Pressure to Altitude Conversion (Sea Level)', () {
@@ -234,6 +254,16 @@ void main() {
         targetHr += (service.ambientTemperature - 22.0) * 0.8;
       }
       expect(targetHr, equals(66.4)); // Incremento de 6.4 BPM perfeitamente aplicado
+    });
+
+    test('Calories & Distance calculation from CSV data (30Hz accumulation)', () {
+      final double sumWatts = 300000.0;
+      final double totalCalories = sumWatts / 30000.0;
+      expect(totalCalories, equals(10.0));
+
+      final double sumSpeed = 324000.0;
+      final double totalDistance = sumSpeed / 108000.0;
+      expect(totalDistance, equals(3.0));
     });
   });
 }

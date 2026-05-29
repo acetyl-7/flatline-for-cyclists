@@ -85,6 +85,20 @@ class _DashboardScreenState extends State<DashboardScreen>
     _ftpController = TextEditingController(text: _telemetryService.userFtp.toString());
     _selectedPosition = _telemetryService.bikePosition;
 
+    // Carregar perfil assincronamente e atualizar controladores
+    _telemetryService.init().then((_) {
+      if (mounted) {
+        setState(() {
+          _ageController.text = _telemetryService.userAge.toString();
+          _weightController.text = _telemetryService.userWeight.toStringAsFixed(0);
+          _hrRestController.text = _telemetryService.userHrRest.toString();
+          _hrMaxController.text = _telemetryService.userHrMax.toString();
+          _ftpController.text = _telemetryService.userFtp.toString();
+          _selectedPosition = _telemetryService.bikePosition;
+        });
+      }
+    });
+
     // Configurar animação de pulso neon para indicar "Voo" ativo
     _pulseController = AnimationController(
       vsync: this,
@@ -544,12 +558,12 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  // Row horizontal para tempo de corrida e quilometragem
+  // Row horizontal para tempo de corrida, quilometragem, altitude e calorias
   Widget _buildStatsRow() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
         decoration: BoxDecoration(
           color: const Color(0xFF09090D),
           borderRadius: BorderRadius.circular(16),
@@ -564,14 +578,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   const Text(
                     "DURATION",
-                    style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
+                    style: TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     _formatDuration(_telemetryService.duration),
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 20,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
                     ),
@@ -579,14 +593,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ],
               ),
             ),
-            Container(width: 1, height: 30, color: Colors.white10),
+            Container(width: 1, height: 25, color: Colors.white10),
             // Bloco de Distância
             Expanded(
               child: Column(
                 children: [
                   const Text(
                     "DISTANCE",
-                    style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
+                    style: TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -598,28 +612,28 @@ class _DashboardScreenState extends State<DashboardScreen>
                         _telemetryService.distanceKm.toStringAsFixed(2),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 20,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: 1),
                       const Text(
                         " km",
-                        style: TextStyle(color: Colors.white54, fontSize: 12),
+                        style: TextStyle(color: Colors.white54, fontSize: 10),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            Container(width: 1, height: 30, color: Colors.white10),
+            Container(width: 1, height: 25, color: Colors.white10),
             // Bloco de Altitude
             Expanded(
               child: Column(
                 children: [
                   const Text(
                     "ALTITUDE",
-                    style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
+                    style: TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -631,14 +645,47 @@ class _DashboardScreenState extends State<DashboardScreen>
                         _telemetryService.altitude.toStringAsFixed(0),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 20,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: 1),
                       const Text(
                         " m",
-                        style: TextStyle(color: Colors.white54, fontSize: 12),
+                        style: TextStyle(color: Colors.white54, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Container(width: 1, height: 25, color: Colors.white10),
+            // Bloco de Calorias
+            Expanded(
+              child: Column(
+                children: [
+                  const Text(
+                    "CALORIES",
+                    style: TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        _telemetryService.calories.toStringAsFixed(0),
+                        style: const TextStyle(
+                          color: Color(0xFFCCFF00),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 1),
+                      const Text(
+                        " kcal",
+                        style: TextStyle(color: Colors.white54, fontSize: 10),
                       ),
                     ],
                   ),
@@ -1050,7 +1097,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Drawer(
       backgroundColor: const Color(0xFF07070A),
       child: StatefulBuilder(
-        builder: (BuildContext context, StateSetter setDrawerState) {
+        builder: (BuildContext drawerContext, StateSetter setDrawerState) {
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
@@ -1245,11 +1292,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                         );
 
                         HapticFeedback.mediumImpact();
-                        Navigator.pop(context); // Fechar Drawer
+                        Navigator.pop(drawerContext); // Fechar Drawer
                         
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text("Biometric profile updated successfully!"),
+                            content: Text("Changes applied"),
                             backgroundColor: Color(0xFF0D0D13),
                             duration: Duration(seconds: 2),
                           ),

@@ -269,7 +269,9 @@ class VideoRecordingService extends ChangeNotifier {
         await csvFile.delete();
       }
 
-      final String mp4Path = csvPath.replaceAll('.csv', '.mp4');
+      final String mp4Path = csvPath.endsWith('.csv')
+          ? csvPath.substring(0, csvPath.length - 4) + '.mp4'
+          : csvPath.replaceAll('.csv', '.mp4');
       final File mp4File = File(mp4Path);
       if (await mp4File.exists()) {
         await mp4File.delete();

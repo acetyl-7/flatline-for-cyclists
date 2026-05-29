@@ -24,6 +24,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   int _fileSizeBytes = 0;
   String _fileName = '';
   bool _hasVideo = false;
+  double _totalDistance = 0.0;
+  double _totalCalories = 0.0;
 
   @override
   void initState() {
@@ -54,6 +56,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       double maxWatts = 0.0;
       double sumBpm = 0.0;
       double maxBpm = 0.0;
+      double sumSpeed = 0.0;
 
       // Cabeçalho: frameId,timestampMs,watts,gradePercent,speedKmh,altitudeM,bpm
       for (int i = 1; i < lines.length; i++) {
@@ -73,6 +76,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
             sumBpm += bpm;
             if (bpm > maxBpm) maxBpm = bpm;
+
+            sumSpeed += speed;
           }
         }
       }
@@ -96,6 +101,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         // Se a gravação foi feita a cerca de 30 frames por segundo, a duração é de frames / 30
         final int durationSeconds = (_totalFrames / 30.0).round();
         _flightDuration = Duration(seconds: durationSeconds);
+
+        _totalDistance = sumSpeed / 108000.0;
+        _totalCalories = sumWatts / 30000.0;
 
         _isLoading = false;
       });
@@ -335,6 +343,19 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                 value: _formatDuration(_flightDuration),
                 accentColor: const Color(0xFF00F0FF),
                 icon: Icons.timer,
+              ),
+              _buildStatsCard(
+                label: "DISTANCE",
+                value: "${_totalDistance.toStringAsFixed(2)} km",
+                accentColor: const Color(0xFF39FF14),
+                icon: Icons.directions_bike,
+              ),
+              _buildStatsCard(
+                label: "CALORIES",
+                value: "${_totalCalories.toStringAsFixed(0)} kcal",
+                accentColor: const Color(0xFFCCFF00),
+                icon: Icons.local_fire_department,
+                hasGlow: true,
               ),
               _buildStatsCard(
                 label: "CAMERA CAPTURE",
